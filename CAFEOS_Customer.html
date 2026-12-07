@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f5eee8">
+<title>CAFEOS | Customer Ordering</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap');
+:root{--ink:#292621;--muted:#827d76;--line:#e9e1d9;--paper:#faf7f3;--white:#fff;--accent:#d86e4c;--soft:#f8e9e1;--green:#23845a;--red:#b94b42;--shadow:0 8px 30px #38281a0c}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:14px 'DM Sans',sans-serif}button,input,textarea,select{font:inherit}button{cursor:pointer}.shell{max-width:1200px;margin:auto;padding:24px}header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:25px}.brand{font:800 21px Manrope,sans-serif;letter-spacing:1.5px}.brand span{color:var(--accent)}.sub{color:var(--muted);font-size:12px;margin-top:4px}.pill{border:1px solid var(--line);border-radius:99px;padding:8px 12px;font-size:12px;background:#fff}.dot{display:inline-block;width:7px;height:7px;background:#c28a3e;border-radius:50%;margin-right:7px}.dot.ok{background:#23845a}h1{font:800 28px Manrope;margin:0 0 7px}h2{font:800 18px Manrope;margin:0 0 15px}.muted{color:var(--muted)}.grid{display:grid;gap:16px}.cols{grid-template-columns:1.2fr .8fr}.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow)}.btn{border:0;background:var(--accent);color:white;border-radius:9px;padding:11px 15px;font-weight:700}.btn.secondary{background:#f4eee9;color:var(--ink)}.btn:disabled{opacity:.45;cursor:not-allowed}input,textarea,select{width:100%;border:1px solid var(--line);border-radius:9px;padding:11px;background:white;outline-color:var(--accent)}label{display:block;font-size:12px;font-weight:700;margin:11px 0 6px}.row{display:flex;align-items:center;gap:10px}.between{justify-content:space-between}.stack{display:grid;gap:10px}.menu-item,.order{display:flex;gap:13px;align-items:center;border-bottom:1px solid #f0ebe6;padding:12px 0}.menu-item:last-child,.order:last-child{border:0}.food{width:76px;height:68px;border-radius:11px;object-fit:cover;background:#f0ebe6}.grow{flex:1;min-width:0}.price{font-weight:800}.small{font-size:12px}.tag{font-size:11px;border-radius:99px;background:#f4eee9;padding:5px 9px;display:inline-block}.status{font-size:11px;font-weight:800;padding:6px 9px;border-radius:99px;background:#fff1d7;color:#8a641c}.status.Ready{background:#e4f5eb;color:#20744e}.status.Completed{background:#eee8f8;color:#6d50a0}.empty{padding:24px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.notice{padding:12px;border-radius:10px;background:#fff5df;color:#765a25;font-size:12px;line-height:1.5;margin:12px 0}.notice.error{background:#fff0ee;color:#9b3e36}.notice.good{background:#eaf7ef;color:#216d48}.hidden{display:none!important}.qty{width:28px;text-align:center}.actions{display:flex;gap:7px;flex-wrap:wrap}.order-lines{font-size:12px;color:var(--muted);margin-top:4px}.divider{height:1px;background:var(--line);margin:14px 0}@media(max-width:760px){.shell{padding:16px}.cols{grid-template-columns:1fr}h1{font-size:23px}.formgrid{grid-template-columns:1fr}header{align-items:flex-start}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header><div><div class="brand">CAFE<span>OS</span></div><div class="sub">CUSTOMER ORDERING · MENU · LOYALTY</div></div><div class="pill" id="connection"><i class="dot"></i>Connecting to Firebase…</div></header>
+<div id="notice" class="notice hidden"></div>
+
+<main>
+<section class="grid cols">
+<div class="card">
+<div class="row between"><div><h1>Order from our café</h1><div class="muted small">Menu items are loaded directly from this café's Firestore database.</div></div><span class="tag">Customer</span></div>
+<div id="menu" class="stack" style="margin-top:14px"><div class="empty">Waiting for Firebase connection…</div></div>
+</div>
+<aside class="card">
+<h2>Your basket</h2><div id="basket" class="stack"><div class="empty">Your basket is empty.</div></div>
+<div class="divider"></div><div class="row between"><b>Total</b><b id="total">₹0.00</b></div>
+<label for="customerName">Your name</label><input id="customerName" autocomplete="name" placeholder="Enter your name">
+<label for="phone">Mobile number</label><input id="phone" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number">
+<label for="orderType">Order type</label><select id="orderType"><option value="Takeaway">Takeaway</option><option value="Dine-in">Dine-in</option></select>
+<label for="tableNo">Table number (for dine-in only)</label><input id="tableNo" placeholder="Enter table number">
+<button id="placeOrder" class="btn" style="width:100%;margin-top:14px" disabled>Place order</button>
+<div class="small muted" style="margin-top:10px">Your details are saved to Firestore when you place an order. No payment is collected by this prototype.</div>
+</aside>
+</section>
+<section class="card" style="margin-top:16px"><h2>Find your loyalty balance</h2><div class="formgrid"><input id="lookupPhone" inputmode="numeric" maxlength="10" placeholder="Enter your mobile number"><button id="lookup" class="btn secondary">Check points</button></div><div id="loyaltyResult" class="muted small" style="margin-top:12px">Your loyalty balance will appear here after lookup.</div></section>
+<section class="card" style="margin-top:16px"><h2>Track your recent orders</h2><input id="trackPhone" inputmode="numeric" maxlength="10" placeholder="Enter the mobile number used for ordering"><div id="myOrders" class="stack" style="margin-top:10px"><div class="empty">Enter your phone number to load your orders.</div></div></section>
+</main>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyD5DbvTRradaQz3tZnDnqeBCP6Lbb4Embw",
+  authDomain: "cafeos-d8a7b.firebaseapp.com",
+  projectId: "cafeos-d8a7b",
+  storageBucket: "cafeos-d8a7b.firebasestorage.app",
+  messagingSenderId: "1085058429394",
+  appId: "1:1085058429394:web:c0adf376c4f78e92b5180b"
+};
+const $ = id => document.getElementById(id);
+const showNotice = (message, type="") => {
+  const n=$("notice");
+  if(n) { n.textContent=message; n.className="notice "+type; }
+};
+const money = value => "₹"+Number(value||0).toFixed(2);
+const clean = value => String(value||"").trim();
+
+try {
+  const app=initializeApp(firebaseConfig);
+  const auth=getAuth(app);
+  const db=getFirestore(app);
+  await signInAnonymously(auth);
+  onAuthStateChanged(auth,user=>{
+    if(user) {
+      const connection=$("connection");
+      if(connection) connection.innerHTML='<i class="dot ok"></i>Firebase connected';
+      window.cafeos={db,collection,doc,setDoc,addDoc,updateDoc,deleteDoc,onSnapshot,query,orderBy,serverTimestamp,showNotice,money,clean};
+      window.dispatchEvent(new Event("cafeos-ready"));
+    }
+  });
+} catch(err) {
+  const connection=$("connection");
+  if(connection) connection.innerHTML='<i class="dot"></i>Connection failed';
+  showNotice("Firebase connection failed: "+err.message+" Check Anonymous Authentication, Firestore and your project configuration.","error");
+  console.error("CAFEOS Firebase:",err);
+}
+</script>
+
+<script type="module">
+let api,menuItems=[],basket=new Map(),stopMenu;
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const renderBasket=()=>{
+ const box=document.getElementById("basket");
+ if(!basket.size){box.innerHTML='<div class="empty">Your basket is empty.</div>';}
+ else box.innerHTML=[...basket.values()].map(x=>`<div class="row between"><div class="grow"><b>${esc(x.name)}</b><div class="small muted">${api.money(x.price)} each</div></div><div class="actions"><button class="btn secondary" data-minus="${x.id}">−</button><b>${x.qty}</b><button class="btn secondary" data-plus="${x.id}">+</button></div></div>`).join("");
+ const total=[...basket.values()].reduce((s,x)=>s+x.price*x.qty,0);
+ document.getElementById("total").textContent=api.money(total);
+ document.getElementById("placeOrder").disabled=!basket.size;
+ box.querySelectorAll("[data-plus]").forEach(b=>b.onclick=()=>{let x=basket.get(b.dataset.plus);x.qty++;renderBasket()});
+ box.querySelectorAll("[data-minus]").forEach(b=>b.onclick=()=>{let x=basket.get(b.dataset.minus);x.qty--;if(x.qty<1)basket.delete(x.id);renderBasket()});
+};
+const renderMenu=()=>{
+ const root=document.getElementById("menu");
+ if(!menuItems.length){root.innerHTML='<div class="empty">The café has not published any menu items yet. Ask the owner to add menu items from the Owner screen.</div>';return;}
+ root.innerHTML=menuItems.filter(x=>x.available!==false).map(x=>`<div class="menu-item"><img class="food" src="${esc(x.image||"")}" alt="" onerror="this.style.visibility='hidden'"><div class="grow"><b>${esc(x.name)}</b><div class="small muted">${esc(x.description||"")}</div><div class="price" style="margin-top:5px">${api.money(x.price)}</div></div><button class="btn" data-add="${esc(x.id)}">Add</button></div>`).join("");
+ root.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{const p=menuItems.find(x=>x.id===b.dataset.add);if(!p)return;let x=basket.get(p.id);if(x)x.qty++;else basket.set(p.id,{...p,qty:1});renderBasket()});
+};
+window.addEventListener("cafeos-ready",()=>{
+ api=window.cafeos;
+ stopMenu=api.onSnapshot(api.collection(api.db,"menu"),snap=>{menuItems=snap.docs.map(d=>({id:d.id,...d.data()}));renderMenu()},err=>api.showNotice(err.message,"error"));
+ renderBasket();
+});
+document.getElementById("placeOrder").onclick=async()=>{
+ if(!api)return;
+ const name=api.clean(document.getElementById("customerName").value),phone=document.getElementById("phone").value.replace(/\D/g,""),type=document.getElementById("orderType").value,table=api.clean(document.getElementById("tableNo").value);
+ if(name.length<2||!/^[6-9]\d{9}$/.test(phone)){api.showNotice("Enter a name and valid 10-digit Indian mobile number.","error");return}
+ if(type==="Dine-in"&&!table){api.showNotice("Enter a table number for dine-in.","error");return}
+ if(!basket.size)return;
+ const items=[...basket.values()].map(x=>({menuItemId:x.id,name:x.name,price:Number(x.price),quantity:x.qty}));
+ const total=items.reduce((s,x)=>s+x.price*x.quantity,0), customerRef=api.doc(api.db,"customers",phone);
+ const button=document.getElementById("placeOrder");button.disabled=true;button.textContent="Sending order…";
+ try{
+  await api.setDoc(customerRef,{name,phone,updatedAt:api.serverTimestamp()},{merge:true});
+  const ref=await api.addDoc(api.collection(api.db,"orders"),{customerName:name,phone,orderType:type,tableNumber:type==="Dine-in"?table:"",items,total,status:"New",createdAt:api.serverTimestamp(),source:"Customer"});
+  basket.clear();renderBasket();button.textContent="Place order";api.showNotice("Order placed. Order ID: "+ref.id,"good");
+  document.getElementById("trackPhone").value=phone;loadOrders(phone);
+ }catch(e){button.disabled=false;button.textContent="Place order";api.showNotice("Could not place order: "+e.message,"error")}
+};
+async function lookupPoints(phone){
+ const result=document.getElementById("loyaltyResult");
+ if(!api){result.textContent="Waiting for Firebase connection.";return}
+ if(!/^[6-9]\d{9}$/.test(phone)){result.textContent="Enter a valid 10-digit mobile number.";return}
+ try{const {getDoc}=await import("https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js");const snap=await getDoc(api.doc(api.db,"customers",phone));result.textContent=snap.exists()?`${snap.data().name}: ${Number(snap.data().points||0)} loyalty points.`:"No customer record found for this number."}catch(e){result.textContent=e.message}
+}
+document.getElementById("lookup").onclick=()=>lookupPoints(document.getElementById("lookupPhone").value.replace(/\D/g,""));
+let stopOrders;
+function loadOrders(phone){
+ if(stopOrders)stopOrders();const root=document.getElementById("myOrders");
+ if(!api||!/^[6-9]\d{9}$/.test(phone)){root.innerHTML='<div class="empty">Enter a valid 10-digit mobile number.</div>';return}
+ const q=api.query(api.collection(api.db,"orders"),api.orderBy("createdAt","desc"));
+ stopOrders=api.onSnapshot(q,snap=>{
+ const list=snap.docs.map(d=>({id:d.id,...d.data()})).filter(o=>o.phone===phone);
+ root.innerHTML=list.length?list.map(o=>`<div class="order"><div class="grow"><b>Order ${esc(o.id.slice(-7))}</b><div class="order-lines">${esc((o.items||[]).map(i=>`${i.quantity} × ${i.name}`).join(", "))}</div><div class="small muted">${api.money(o.total)}</div></div><span class="status ${esc(o.status)}">${esc(o.status)}</span></div>`).join(""):'<div class="empty">No orders found for this number.</div>';
+ },e=>root.textContent=e.message);
+}
+document.getElementById("trackPhone").addEventListener("change",e=>loadOrders(e.target.value.replace(/\D/g,"")));
+</script>
+</div></body></html>

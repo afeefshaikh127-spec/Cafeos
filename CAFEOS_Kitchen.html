@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f5eee8">
+<title>CAFEOS | Kitchen Display</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap');
+:root{--ink:#292621;--muted:#827d76;--line:#e9e1d9;--paper:#faf7f3;--white:#fff;--accent:#d86e4c;--soft:#f8e9e1;--green:#23845a;--red:#b94b42;--shadow:0 8px 30px #38281a0c}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:14px 'DM Sans',sans-serif}button,input,textarea,select{font:inherit}button{cursor:pointer}.shell{max-width:1200px;margin:auto;padding:24px}header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:25px}.brand{font:800 21px Manrope,sans-serif;letter-spacing:1.5px}.brand span{color:var(--accent)}.sub{color:var(--muted);font-size:12px;margin-top:4px}.pill{border:1px solid var(--line);border-radius:99px;padding:8px 12px;font-size:12px;background:#fff}.dot{display:inline-block;width:7px;height:7px;background:#c28a3e;border-radius:50%;margin-right:7px}.dot.ok{background:#23845a}h1{font:800 28px Manrope;margin:0 0 7px}h2{font:800 18px Manrope;margin:0 0 15px}.muted{color:var(--muted)}.grid{display:grid;gap:16px}.cols{grid-template-columns:1.2fr .8fr}.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow)}.btn{border:0;background:var(--accent);color:white;border-radius:9px;padding:11px 15px;font-weight:700}.btn.secondary{background:#f4eee9;color:var(--ink)}.btn:disabled{opacity:.45;cursor:not-allowed}input,textarea,select{width:100%;border:1px solid var(--line);border-radius:9px;padding:11px;background:white;outline-color:var(--accent)}label{display:block;font-size:12px;font-weight:700;margin:11px 0 6px}.row{display:flex;align-items:center;gap:10px}.between{justify-content:space-between}.stack{display:grid;gap:10px}.menu-item,.order{display:flex;gap:13px;align-items:center;border-bottom:1px solid #f0ebe6;padding:12px 0}.menu-item:last-child,.order:last-child{border:0}.food{width:76px;height:68px;border-radius:11px;object-fit:cover;background:#f0ebe6}.grow{flex:1;min-width:0}.price{font-weight:800}.small{font-size:12px}.tag{font-size:11px;border-radius:99px;background:#f4eee9;padding:5px 9px;display:inline-block}.status{font-size:11px;font-weight:800;padding:6px 9px;border-radius:99px;background:#fff1d7;color:#8a641c}.status.Ready{background:#e4f5eb;color:#20744e}.status.Completed{background:#eee8f8;color:#6d50a0}.empty{padding:24px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.notice{padding:12px;border-radius:10px;background:#fff5df;color:#765a25;font-size:12px;line-height:1.5;margin:12px 0}.notice.error{background:#fff0ee;color:#9b3e36}.notice.good{background:#eaf7ef;color:#216d48}.hidden{display:none!important}.qty{width:28px;text-align:center}.actions{display:flex;gap:7px;flex-wrap:wrap}.order-lines{font-size:12px;color:var(--muted);margin-top:4px}.divider{height:1px;background:var(--line);margin:14px 0}@media(max-width:760px){.shell{padding:16px}.cols{grid-template-columns:1fr}h1{font-size:23px}.formgrid{grid-template-columns:1fr}header{align-items:flex-start}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header><div><div class="brand">CAFE<span>OS</span></div><div class="sub">KITCHEN DISPLAY · LIVE ORDER QUEUE</div></div><div class="pill" id="connection"><i class="dot"></i>Connecting to Firebase…</div></header>
+<div id="notice" class="notice hidden"></div>
+
+<main>
+<div class="row between" style="margin-bottom:18px"><div><h1>Kitchen display</h1><div class="muted small">Orders stream live from the same Firestore database as Customer and Owner screens.</div></div><span class="tag">Kitchen</span></div>
+<div class="grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:16px">
+<div class="card"><div class="muted small">New</div><h1 id="newCount">0</h1></div><div class="card"><div class="muted small">Preparing</div><h1 id="prepCount">0</h1></div><div class="card"><div class="muted small">Ready</div><h1 id="readyCount">0</h1></div>
+</div>
+<div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:14px">
+<section class="card"><h2>New orders</h2><div id="newOrders" class="stack"><div class="empty">Waiting for Firebase…</div></div></section>
+<section class="card"><h2>Preparing</h2><div id="preparingOrders" class="stack"><div class="empty">Waiting for Firebase…</div></div></section>
+<section class="card"><h2>Ready to serve</h2><div id="readyOrders" class="stack"><div class="empty">Waiting for Firebase…</div></div></section>
+</div>
+</main>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyD5DbvTRradaQz3tZnDnqeBCP6Lbb4Embw",
+  authDomain: "cafeos-d8a7b.firebaseapp.com",
+  projectId: "cafeos-d8a7b",
+  storageBucket: "cafeos-d8a7b.firebasestorage.app",
+  messagingSenderId: "1085058429394",
+  appId: "1:1085058429394:web:c0adf376c4f78e92b5180b"
+};
+const $ = id => document.getElementById(id);
+const showNotice = (message, type="") => {
+  const n=$("notice");
+  if(n) { n.textContent=message; n.className="notice "+type; }
+};
+const money = value => "₹"+Number(value||0).toFixed(2);
+const clean = value => String(value||"").trim();
+
+try {
+  const app=initializeApp(firebaseConfig);
+  const auth=getAuth(app);
+  const db=getFirestore(app);
+  await signInAnonymously(auth);
+  onAuthStateChanged(auth,user=>{
+    if(user) {
+      const connection=$("connection");
+      if(connection) connection.innerHTML='<i class="dot ok"></i>Firebase connected';
+      window.cafeos={db,collection,doc,setDoc,addDoc,updateDoc,deleteDoc,onSnapshot,query,orderBy,serverTimestamp,showNotice,money,clean};
+      window.dispatchEvent(new Event("cafeos-ready"));
+    }
+  });
+} catch(err) {
+  const connection=$("connection");
+  if(connection) connection.innerHTML='<i class="dot"></i>Connection failed';
+  showNotice("Firebase connection failed: "+err.message+" Check Anonymous Authentication, Firestore and your project configuration.","error");
+  console.error("CAFEOS Firebase:",err);
+}
+</script>
+
+<script type="module">
+let api,orders=[];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+window.addEventListener("cafeos-ready",()=>{
+ api=window.cafeos;
+ api.onSnapshot(api.query(api.collection(api.db,"orders"),api.orderBy("createdAt","asc")),snap=>{orders=snap.docs.map(d=>({id:d.id,...d.data()}));render()},e=>api.showNotice(e.message,"error"));
+});
+function render(){
+ const groups={New:orders.filter(o=>o.status==="New"),Preparing:orders.filter(o=>o.status==="Preparing"),Ready:orders.filter(o=>o.status==="Ready")};
+ document.getElementById("newCount").textContent=groups.New.length;document.getElementById("prepCount").textContent=groups.Preparing.length;document.getElementById("readyCount").textContent=groups.Ready.length;
+ const renderGroup=(key,id,next,label)=>{const root=document.getElementById(id);root.innerHTML=groups[key].length?groups[key].map(o=>`<article class="card" style="padding:13px;background:#fffcf9"><div class="row between"><b>Order ${esc(o.id.slice(-7))}</b><span class="status ${key}">${key}</span></div><div class="small muted" style="margin:6px 0">${esc(o.customerName||"Customer")} · ${esc(o.orderType||"")}${o.tableNumber?" · Table "+esc(o.tableNumber):""}</div><div class="divider"></div>${(o.items||[]).map(i=>`<div class="row between small" style="padding:4px 0"><b>${Number(i.quantity)} × ${esc(i.name)}</b><span>${api.money(i.price* i.quantity)}</span></div>`).join("")}<div class="divider"></div><div class="row between"><b>${api.money(o.total)}</b><button class="btn" data-next="${esc(o.id)}" data-status="${next}">${label}</button></div></article>`).join(""):'<div class="empty">No orders here.</div>';root.querySelectorAll("[data-next]").forEach(b=>b.onclick=async()=>{try{await api.updateDoc(api.doc(api.db,"orders",b.dataset.next),{status:b.dataset.status,updatedAt:api.serverTimestamp()})}catch(e){api.showNotice(e.message,"error")}})};
+ renderGroup("New","newOrders","Preparing","Start preparing");renderGroup("Preparing","preparingOrders","Ready","Mark ready");renderGroup("Ready","readyOrders","Completed","Complete order");
+}
+</script>
+</div></body></html>

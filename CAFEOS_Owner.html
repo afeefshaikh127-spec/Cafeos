@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f5eee8">
+<title>CAFEOS | Owner Dashboard</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap');
+:root{--ink:#292621;--muted:#827d76;--line:#e9e1d9;--paper:#faf7f3;--white:#fff;--accent:#d86e4c;--soft:#f8e9e1;--green:#23845a;--red:#b94b42;--shadow:0 8px 30px #38281a0c}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:14px 'DM Sans',sans-serif}button,input,textarea,select{font:inherit}button{cursor:pointer}.shell{max-width:1200px;margin:auto;padding:24px}header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:25px}.brand{font:800 21px Manrope,sans-serif;letter-spacing:1.5px}.brand span{color:var(--accent)}.sub{color:var(--muted);font-size:12px;margin-top:4px}.pill{border:1px solid var(--line);border-radius:99px;padding:8px 12px;font-size:12px;background:#fff}.dot{display:inline-block;width:7px;height:7px;background:#c28a3e;border-radius:50%;margin-right:7px}.dot.ok{background:#23845a}h1{font:800 28px Manrope;margin:0 0 7px}h2{font:800 18px Manrope;margin:0 0 15px}.muted{color:var(--muted)}.grid{display:grid;gap:16px}.cols{grid-template-columns:1.2fr .8fr}.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow)}.btn{border:0;background:var(--accent);color:white;border-radius:9px;padding:11px 15px;font-weight:700}.btn.secondary{background:#f4eee9;color:var(--ink)}.btn:disabled{opacity:.45;cursor:not-allowed}input,textarea,select{width:100%;border:1px solid var(--line);border-radius:9px;padding:11px;background:white;outline-color:var(--accent)}label{display:block;font-size:12px;font-weight:700;margin:11px 0 6px}.row{display:flex;align-items:center;gap:10px}.between{justify-content:space-between}.stack{display:grid;gap:10px}.menu-item,.order{display:flex;gap:13px;align-items:center;border-bottom:1px solid #f0ebe6;padding:12px 0}.menu-item:last-child,.order:last-child{border:0}.food{width:76px;height:68px;border-radius:11px;object-fit:cover;background:#f0ebe6}.grow{flex:1;min-width:0}.price{font-weight:800}.small{font-size:12px}.tag{font-size:11px;border-radius:99px;background:#f4eee9;padding:5px 9px;display:inline-block}.status{font-size:11px;font-weight:800;padding:6px 9px;border-radius:99px;background:#fff1d7;color:#8a641c}.status.Ready{background:#e4f5eb;color:#20744e}.status.Completed{background:#eee8f8;color:#6d50a0}.empty{padding:24px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.notice{padding:12px;border-radius:10px;background:#fff5df;color:#765a25;font-size:12px;line-height:1.5;margin:12px 0}.notice.error{background:#fff0ee;color:#9b3e36}.notice.good{background:#eaf7ef;color:#216d48}.hidden{display:none!important}.qty{width:28px;text-align:center}.actions{display:flex;gap:7px;flex-wrap:wrap}.order-lines{font-size:12px;color:var(--muted);margin-top:4px}.divider{height:1px;background:var(--line);margin:14px 0}@media(max-width:760px){.shell{padding:16px}.cols{grid-template-columns:1fr}h1{font-size:23px}.formgrid{grid-template-columns:1fr}header{align-items:flex-start}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header><div><div class="brand">CAFE<span>OS</span></div><div class="sub">OWNER WORKSPACE · ORDERS · MENU · CUSTOMERS</div></div><div class="pill" id="connection"><i class="dot"></i>Connecting to Firebase…</div></header>
+<div id="notice" class="notice hidden"></div>
+
+<main>
+<div class="row between" style="margin-bottom:16px"><div><h1>Owner workspace</h1><div class="muted small">Demo workspace connected to your Firebase project. Sample records are clearly marked and removable.</div></div><div class="actions"><button id="loadDemo" class="btn secondary" disabled>Load demo data</button><button id="clearDemo" class="btn secondary" disabled>Clear demo data</button><span class="tag">Owner</span></div></div>
+<section class="grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:16px">
+<div class="card"><div class="muted small">Orders in database</div><h1 id="orderCount">—</h1></div>
+<div class="card"><div class="muted small">Recorded sales</div><h1 id="sales">—</h1></div>
+<div class="card"><div class="muted small">Customers</div><h1 id="customerCount">—</h1></div>
+</section>
+<section class="card" style="margin-bottom:16px">
+<div class="row between"><h2>Demo workspace</h2><span class="tag">Showcase mode</span></div>
+<div class="muted small">Load sample menu items, customers and orders for your presentation. Demo records are tagged and can be cleared without deleting real records.</div>
+<div class="notice" style="margin-bottom:0">For this demo, food images are stored as compressed Base64 data inside Firestore when uploaded from this panel. For a real café deployment, we will recommend proper image storage based on the owner's needs and expected usage.</div>
+</section>
+<section class="grid cols">
+<div class="card"><div class="row between"><h2>Incoming orders</h2><span class="tag">Realtime</span></div><div id="orders" class="stack"><div class="empty">Waiting for Firebase connection…</div></div></div>
+<div class="card"><h2>Add menu item</h2>
+<label>Item name</label><input id="itemName" placeholder="Name of menu item">
+<label>Description</label><textarea id="itemDescription" rows="2" placeholder="Describe the item"></textarea>
+<div class="formgrid"><div><label>Price (₹)</label><input id="itemPrice" type="number" min="0.01" step="0.01" placeholder="Price"></div><div><label>Category</label><input id="itemCategory" placeholder="Coffee, Food…"></div></div>
+<label>Food image file</label>
+<input id="itemImageFile" type="file" accept="image/jpeg,image/png,image/webp">
+<div class="small muted" style="margin-top:6px">Select a JPG, PNG or WEBP photo. It will be resized and compressed before saving directly in Firestore (demo only).</div>
+<div id="imagePreviewWrap" class="hidden" style="margin-top:10px"><img id="imagePreview" alt="Selected food preview" style="width:100%;max-height:150px;object-fit:cover;border-radius:10px"><div id="imageFileName" class="small muted" style="margin-top:5px"></div></div>
+<button id="addItem" class="btn" style="margin-top:14px;width:100%" disabled>Publish menu item</button>
+<div class="divider"></div><h2>Published menu</h2><div id="menu" class="stack"><div class="empty">No menu data loaded.</div></div>
+</div>
+</section>
+<section class="card" style="margin-top:16px"><h2>Customer records</h2><div id="customers" class="stack"><div class="empty">Waiting for Firebase connection…</div></div></section>
+</main>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyD5DbvTRradaQz3tZnDnqeBCP6Lbb4Embw",
+  authDomain: "cafeos-d8a7b.firebaseapp.com",
+  projectId: "cafeos-d8a7b",
+  storageBucket: "cafeos-d8a7b.firebasestorage.app",
+  messagingSenderId: "1085058429394",
+  appId: "1:1085058429394:web:c0adf376c4f78e92b5180b"
+};
+const $ = id => document.getElementById(id);
+const showNotice = (message, type="") => {
+  const n=$("notice");
+  if(n) { n.textContent=message; n.className="notice "+type; }
+};
+const money = value => "₹"+Number(value||0).toFixed(2);
+const clean = value => String(value||"").trim();
+
+try {
+  const app=initializeApp(firebaseConfig);
+  const auth=getAuth(app);
+  const db=getFirestore(app);
+  await signInAnonymously(auth);
+  onAuthStateChanged(auth,user=>{
+    if(user) {
+      const connection=$("connection");
+      if(connection) connection.innerHTML='<i class="dot ok"></i>Firebase connected';
+      window.cafeos={db,collection,doc,setDoc,addDoc,updateDoc,deleteDoc,onSnapshot,query,orderBy,serverTimestamp,showNotice,money,clean};
+      window.dispatchEvent(new Event("cafeos-ready"));
+    }
+  });
+} catch(err) {
+  const connection=$("connection");
+  if(connection) connection.innerHTML='<i class="dot"></i>Connection failed';
+  showNotice("Firebase connection failed: "+err.message+" Check Anonymous Authentication, Firestore and your project configuration.","error");
+  console.error("CAFEOS Firebase:",err);
+}
+</script>
+
+<script type="module">
+let api,stopOrders,stopMenu,stopCustomers,orders=[],menu=[];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+window.addEventListener("cafeos-ready",()=>{
+ api=window.cafeos;document.getElementById("addItem").disabled=false;document.getElementById("loadDemo").disabled=false;document.getElementById("clearDemo").disabled=false;
+ stopOrders=api.onSnapshot(api.query(api.collection(api.db,"orders"),api.orderBy("createdAt","desc")),snap=>{orders=snap.docs.map(d=>({id:d.id,...d.data()}));renderOrders()},e=>api.showNotice(e.message,"error"));
+ stopMenu=api.onSnapshot(api.collection(api.db,"menu"),snap=>{menu=snap.docs.map(d=>({id:d.id,...d.data()}));renderMenu()},e=>api.showNotice(e.message,"error"));
+ stopCustomers=api.onSnapshot(api.collection(api.db,"customers"),snap=>{const cs=snap.docs.map(d=>d.data());document.getElementById("customerCount").textContent=cs.length;document.getElementById("customers").innerHTML=cs.length?cs.map(c=>`<div class="row between order"><div><b>${esc(c.name)}</b><div class="small muted">${esc(c.phone)}</div></div><span class="tag">${Number(c.points||0)} points</span></div>`).join(""):'<div class="empty">No customer records yet.</div>'},e=>api.showNotice(e.message,"error"));
+});
+function renderOrders(){
+ document.getElementById("orderCount").textContent=orders.length;
+ document.getElementById("sales").textContent=api.money(orders.filter(o=>o.status==="Completed").reduce((s,o)=>s+Number(o.total||0),0));
+ const root=document.getElementById("orders");
+ root.innerHTML=orders.length?orders.map(o=>`<div class="order"><div class="grow"><b>${esc(o.customerName||"Customer")} · ${esc(o.orderType||"")}</b><div class="order-lines">${esc((o.items||[]).map(i=>`${i.quantity} × ${i.name}`).join(", "))}</div><div class="small muted">${esc(o.phone||"")} · ${api.money(o.total)}</div><div class="small muted">ID: ${esc(o.id)}</div></div><div class="stack" style="justify-items:end"><span class="status ${esc(o.status)}">${esc(o.status)}</span><select data-status="${esc(o.id)}"><option>New</option><option>Preparing</option><option>Ready</option><option>Completed</option><option>Cancelled</option></select></div></div>`).join(""):'<div class="empty">No orders have been placed yet.</div>';
+ root.querySelectorAll("[data-status]").forEach(sel=>{sel.value=orders.find(o=>o.id===sel.dataset.status)?.status||"New";sel.onchange=async()=>{try{await api.updateDoc(api.doc(api.db,"orders",sel.dataset.status),{status:sel.value,updatedAt:api.serverTimestamp()});api.showNotice("Order status updated.","good")}catch(e){api.showNotice(e.message,"error")}}});
+}
+function renderMenu(){
+ const root=document.getElementById("menu");
+ root.innerHTML=menu.length?menu.map(p=>`<div class="order"><img class="food" src="${esc(p.image||'')}" alt="${esc(p.name)}" onerror="this.style.display='none'"><div class="grow"><b>${esc(p.name)}</b><div class="small muted">${esc(p.category||"")} · ${api.money(p.price)}</div>${p.demo?'<span class="tag">DEMO DATA</span>':''}</div><span class="tag">${p.available===false?"Hidden":"Published"}</span><button class="btn secondary" data-toggle="${esc(p.id)}">${p.available===false?"Publish":"Hide"}</button><button class="btn secondary" data-delete="${esc(p.id)}">Delete</button></div>`).join(""):'<div class="empty">No menu items yet. Add a menu item or load the demo data.</div>';
+ root.querySelectorAll("[data-toggle]").forEach(b=>b.onclick=async()=>{const p=menu.find(x=>x.id===b.dataset.toggle);await api.updateDoc(api.doc(api.db,"menu",p.id),{available:p.available===false,updatedAt:api.serverTimestamp()})});
+ root.querySelectorAll("[data-delete]").forEach(b=>b.onclick=async()=>{if(confirm("Delete this menu item from Firestore?"))await api.deleteDoc(api.doc(api.db,"menu",b.dataset.delete))});
+}
+const imageInput=document.getElementById("itemImageFile");
+let selectedImage=null,previewUrl=null;
+imageInput.addEventListener("change",()=>{
+ selectedImage=imageInput.files?.[0]||null;const wrap=document.getElementById("imagePreviewWrap");
+ if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=null;
+ if(!selectedImage){wrap.classList.add("hidden");return}
+ if(!["image/jpeg","image/png","image/webp"].includes(selectedImage.type)){selectedImage=null;imageInput.value="";wrap.classList.add("hidden");api?.showNotice("Choose a JPG, PNG or WEBP image.","error");return}
+ if(selectedImage.size>8*1024*1024){selectedImage=null;imageInput.value="";wrap.classList.add("hidden");api?.showNotice("Image must be 8 MB or smaller before compression.","error");return}
+ previewUrl=URL.createObjectURL(selectedImage);document.getElementById("imagePreview").src=previewUrl;document.getElementById("imageFileName").textContent=selectedImage.name;wrap.classList.remove("hidden");
+});
+async function compressImageToDataUrl(file,maxDim=900,maxChars=620000){
+ if(!file||!file.type.startsWith("image/"))throw new Error("Choose an image file.");
+ if(file.size>8*1024*1024)throw new Error("Choose an image smaller than 8 MB before compression.");
+ const raw=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(new Error("Could not read image."));r.readAsDataURL(file)});
+ const img=await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>reject(new Error("Could not open image."));i.src=raw});
+ let w=img.naturalWidth,h=img.naturalHeight;const scale=Math.min(1,maxDim/Math.max(w,h));w=Math.max(1,Math.round(w*scale));h=Math.max(1,Math.round(h*scale));
+ const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;canvas.getContext("2d").drawImage(img,0,0,w,h);
+ let quality=.72,out=canvas.toDataURL("image/jpeg",quality);while(out.length>maxChars&&quality>.28){quality-=.08;out=canvas.toDataURL("image/jpeg",quality)}
+ if(out.length>maxChars*1.12)throw new Error("Image is still too large. Try a smaller photo.");return out;
+}
+document.getElementById("addItem").onclick=async()=>{
+ const name=api.clean(document.getElementById("itemName").value),description=api.clean(document.getElementById("itemDescription").value),price=Number(document.getElementById("itemPrice").value),category=api.clean(document.getElementById("itemCategory").value);
+ if(name.length<2||!Number.isFinite(price)||price<=0){api.showNotice("Enter a valid item name and price.","error");return}
+ const button=document.getElementById("addItem");
+ button.disabled=true;button.textContent=selectedImage?"Uploading image…":"Publishing…";
+ try{
+  let image="";
+  if(selectedImage){button.textContent="Compressing image…";image=await compressImageToDataUrl(selectedImage);}
+  await api.addDoc(api.collection(api.db,"menu"),{name,description,price,category,image,available:true,createdAt:api.serverTimestamp(),demo:false});
+  ["itemName","itemDescription","itemPrice","itemCategory"].forEach(id=>document.getElementById(id).value="");
+  imageInput.value="";selectedImage=null;
+  if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=null;
+  document.getElementById("imagePreviewWrap").classList.add("hidden");
+  api.showNotice("Menu item saved to Firestore.","good");
+ }catch(e){
+  api.showNotice("Could not publish menu item: "+e.message,"error");
+ }finally{
+  button.disabled=false;button.textContent="Publish menu item";
+ }
+};
+
+const demoMenu=[
+ {id:"demo_cappuccino",name:"Classic Cappuccino",description:"Double espresso with silky steamed milk and cocoa dusting.",price:149,category:"Coffee",image:"https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=82"},
+ {id:"demo_iced_latte",name:"Iced Vanilla Latte",description:"Chilled espresso, milk and a touch of vanilla.",price:179,category:"Cold drinks",image:"https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=900&q=82"},
+ {id:"demo_croissant",name:"Butter Croissant",description:"Flaky, golden-baked pastry served fresh.",price:119,category:"Bakery",image:"https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=900&q=82"},
+ {id:"demo_pancakes",name:"Berry Pancake Stack",description:"Fluffy pancakes with berries and maple syrup.",price:229,category:"Desserts",image:"https://images.unsplash.com/photo-1528207776546-365bb710ee93?auto=format&fit=crop&w=900&q=82"},
+ {id:"demo_burger",name:"The Daily Brew Burger",description:"Grilled patty, cheddar, lettuce and house sauce.",price:249,category:"Food",image:"https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=900&q=82"},
+ {id:"demo_pizza",name:"Margherita Pizza",description:"Classic tomato, mozzarella and fresh basil.",price:279,category:"Food",image:"https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=900&q=82"}
+];
+document.getElementById("loadDemo").onclick=async()=>{
+ if(!api)return;const b=document.getElementById("loadDemo");b.disabled=true;b.textContent="Loading…";
+ try{
+  for(const item of demoMenu){const {id,...data}=item;await api.setDoc(api.doc(api.db,"menu",id),{...data,available:true,demo:true,createdAt:api.serverTimestamp()},{merge:true})}
+  const customers=[{id:"9800000101",name:"Riya Sharma",phone:"9800000101",points:120,demo:true},{id:"9800000102",name:"Arjun Mehta",phone:"9800000102",points:80,demo:true},{id:"9800000103",name:"Sara Khan",phone:"9800000103",points:45,demo:true}];
+  for(const c of customers){const {id,...data}=c;await api.setDoc(api.doc(api.db,"customers",id),{...data,updatedAt:api.serverTimestamp()},{merge:true})}
+  const sampleOrders=[
+   {id:"demo_order_1001",customerName:"Riya Sharma",phone:"9800000101",orderType:"Dine-in",tableNumber:"04",items:[{name:"Classic Cappuccino",price:149,quantity:2},{name:"Butter Croissant",price:119,quantity:1}],total:417,status:"New",source:"Demo",demo:true},
+   {id:"demo_order_1002",customerName:"Arjun Mehta",phone:"9800000102",orderType:"Takeaway",tableNumber:"",items:[{name:"Iced Vanilla Latte",price:179,quantity:1},{name:"Berry Pancake Stack",price:229,quantity:1}],total:408,status:"Preparing",source:"Demo",demo:true},
+   {id:"demo_order_1003",customerName:"Sara Khan",phone:"9800000103",orderType:"Dine-in",tableNumber:"02",items:[{name:"Margherita Pizza",price:279,quantity:1}],total:279,status:"Ready",source:"Demo",demo:true}
+  ];
+  for(const o of sampleOrders){const {id,...data}=o;await api.setDoc(api.doc(api.db,"orders",id),{...data,createdAt:api.serverTimestamp()},{merge:true})}
+  api.showNotice("Demo menu, 3 sample customers and 3 sample orders loaded. They are marked as demo data.","good");
+ }catch(e){api.showNotice("Could not load demo data: "+e.message,"error")}
+ finally{b.disabled=false;b.textContent="Load demo data"}
+};
+document.getElementById("clearDemo").onclick=async()=>{
+ if(!api||!confirm("Remove only CAFEOS demo menu items, demo customers and demo orders? Real records will stay untouched."))return;
+ const b=document.getElementById("clearDemo");b.disabled=true;
+ try{
+  for(const col of ["menu","orders","customers"]){const snap=await new Promise((resolve,reject)=>{const stop=api.onSnapshot(api.collection(api.db,col),v=>{stop();resolve(v)},reject)});for(const d of snap.docs){const data=d.data();if(data.demo===true||d.id.startsWith("demo_"))await api.deleteDoc(api.doc(api.db,col,d.id));}}
+  api.showNotice("Demo records removed. Real records were left untouched.","good");
+ }catch(e){api.showNotice("Could not clear demo records: "+e.message,"error")}
+ finally{b.disabled=false}
+};
+</script>
+</div></body></html>
